@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Hermes plugin: your agent makes its own tools from an API's description."
 requires-python = ">=3.11"
 license = "Apache-2.0"
-dependencies = ["charter-ai[yaml]>=0.8.0,<0.9", "httpx>=0.27,<1"]
+dependencies = ["charter-ai>=0.8.0,<0.9", "pyyaml>=6,<7", "httpx>=0.27,<1"]
 
 [tool.ruff]
 line-length = 100
