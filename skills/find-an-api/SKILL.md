@@ -1,12 +1,16 @@
 ---
 name: find-an-api
-description: Find the description file (OpenAPI, Swagger or Google discovery) of a service's API, so toolmaker_make can turn it into tools.
+description: Choose a service for a job no tool can do, and find the description file (OpenAPI, Swagger or Google discovery) of its API, so toolmaker_make can turn it into tools.
 ---
 
 # Find an API's description file
 
 `toolmaker_make` needs the file itself, a `.json` or `.yaml` that starts with `openapi:`, `swagger:` or
 `"kind": "discovery#restDescription"`. Stop at the first hit.
+
+**No service named?** ("then make one", "find a tool for that".) Choose it yourself: a well-known service whose
+API does exactly this job and that publishes its own description file, best one with a free or test key. Say
+which one you chose and why, in one sentence, then make the tools. The user still approves.
 
 1. **Google** (`*.googleapis.com`): fetch `https://www.googleapis.com/discovery/v1/apis?name=<api>` and use the
    `discoveryRestUrl` of the preferred version.
