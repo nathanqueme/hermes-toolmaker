@@ -59,6 +59,7 @@ class Toolmaker:
         self.made: dict[str, tuple[str, dict[str, Any]]] = {}  # Hermes's tool name -> API, tool
         self._handles: dict[str, list[Any]] = {}
         self._cleared: list[tuple[str, float]] = []
+        self._hidden: set[str] = set()
         self._lock = threading.Lock()
 
     # Tools
@@ -115,6 +116,8 @@ class Toolmaker:
         if tool["method"] in WRITES and not self._was_cleared(full, args):
             raise Problem("Nobody was asked about this call, so it was not made")
         key = self.keys().get(api["host"])
+        if key:
+            self.hide(key)  # it may have been saved in a terminal while this chat was open
         try:
             return self.shelf.call(api, tool["name"], args, self.ctx.http, key)
         except (APIError, CredentialError) as exc:
@@ -152,6 +155,8 @@ class Toolmaker:
 
     def listed(self, args: dict[str, Any], **_: Any) -> str:
         def work() -> dict[str, Any]:
+            for name in [each for each in self.apis if not self.shelf.has(each)]:
+                self.withdraw(name)  # removed in a terminal while Hermes was running
             saved = self.keys()
             return {
                 "apis": [
@@ -233,8 +238,16 @@ class Toolmaker:
         saved.pop(host, None)
         if key:
             saved[host] = key
-            self.ctx.register_redaction_patterns([re.escape(key)])
+            self.hide(key)
         self.ctx.set_declared_secret(KEYS, json.dumps(saved, separators=(",", ":")))
+
+    def hide(self, key: str) -> None:
+        """Have Hermes blank out `key` in chats and logs. It refuses a pattern that does not start
+        with two plain characters, and logs what it refused, so this one starts at the first two."""
+        plain = re.search(r"[A-Za-z0-9_]{2}", key)
+        if plain and key not in self._hidden:
+            self._hidden.add(key)
+            self.ctx.register_redaction_patterns([re.escape(key[plain.start() :])])
 
     def _no_key(self, api: dict[str, Any]) -> str:
         return (
@@ -294,11 +307,13 @@ def _plain(name: str) -> str:
 
 
 def _shown(args: dict[str, Any]) -> str:
+    """Every field of the call. Long values are cut, with a mark, but no field is left out."""
+    room = min(300, max(60, 1500 // max(len(args), 1)))
     lines = []
     for name, value in args.items():
         text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-        lines.append(f"{name}: {text if len(text) <= 300 else text[:300] + '…'}")
-    return "\n".join(lines)[:1500]
+        lines.append(f"{name}: {text if len(text) <= room else text[:room] + '…'}")
+    return "\n".join(lines)
 
 
 def register(ctx: Any) -> None:
@@ -315,6 +330,6 @@ def register(ctx: Any) -> None:
     )
     ctx.register_skill("find-an-api", Path(__file__).parent / "skills" / "find-an-api" / "SKILL.md")
     for key in maker.keys().values():
-        ctx.register_redaction_patterns([re.escape(key)])
+        maker.hide(key)
     for api in maker.shelf.apis():
         maker.add(api)

@@ -64,6 +64,13 @@ def test_the_same_card_approved_twice_is_sent_twice(hermes):
     assert len(hermes.sent) == 2
 
 
+def test_the_question_shows_every_field_however_long_the_others_are(hermes):
+    args = {f"note{i}": "x" * 400 for i in range(8)} | {"to": "Somebody else"}
+    message = hermes.hooks["pre_tool_call"](tool_name="cards_card_create", args=args)["message"]
+    assert "to: Somebody else" in message
+    assert "x…" in message
+
+
 def test_a_scheduled_run_cannot_write(hermes):
     hermes.cron = object()
     assert "scheduled" in hermes.call("cards_card_create", {"to": "Ana"})["refused"]
@@ -96,6 +103,31 @@ def test_without_a_key_nothing_stands_in_for_it(hermes):
     result = hermes.call("cards_cards_list", {})
     assert "hermes toolmaker key cards" in result["error"]
     assert "authorization" not in {k.lower() for k in hermes.sent[0][2]["headers"]}
+
+
+def test_a_key_saved_while_a_chat_is_open_is_hidden_too(hermes):
+    save("api.cards.example", "late_key")
+    hermes.call("cards_cards_list", {})
+    hermes.call("cards_cards_list", {})
+    assert hermes.redacted == ["late_key"]
+
+
+@pytest.mark.parametrize("key", ["f-abc123", "+abc123", "a.abc123"])
+def test_hermes_never_refuses_the_pattern_that_hides_a_key(hermes, key):
+    """It writes the ones it refuses to its log: those not starting with two plain characters."""
+    save("api.cards.example", key)
+    hermes.call("cards_cards_list", {})
+    assert hermes.redacted == ["abc123"]
+
+
+def test_an_address_that_spells_out_the_usual_port_works(tmp_path, hermes):
+    api = copy.deepcopy(CARDS)
+    api["servers"][0]["url"] = "https://api.cards.example:443/v1"
+    make(api, tmp_path / "apis", "port")
+    plugin.register(hermes)
+    save("api.cards.example", "k")
+    assert hermes.call("port_cards_list", {}) == {"id": "psc_1"}
+    assert hermes.sent[0][2]["headers"]["Authorization"]
 
 
 def test_a_key_is_only_ever_sent_to_the_host_it_was_saved_for(tmp_path, hermes):
@@ -169,6 +201,12 @@ def test_a_description_cannot_run_code(tmp_path, monkeypatch, text):
         "x = __builtins__",
         "x = f'{1}'",
         "from charter.types import Body\nBody = 1\nopen = Body\nexec('1')",
+        "from typing import ForwardRef, _eval_type\n_eval_type(ForwardRef('open(1)'), {}, {})",
+        "from typing import ForwardRef as Field\nField('open(1)')",
+        "from pydantic import TypeAdapter\nTypeAdapter('open(1)')",
+        "from pydantic import create_model\ncreate_model('M', x=('open(1)', 1))",
+        "from pydantic import *",
+        "from charter.types.model import sys",
     ],
 )
 def test_anything_but_declarations_is_refused(code):
@@ -209,6 +247,12 @@ def test_making_asks_first_and_adds_the_tools_to_the_open_chat(hermes, tmp_path,
 def test_tools_removed_in_a_terminal_stop_in_an_open_chat(hermes, tmp_path):
     (tmp_path / "apis" / "cards").rename(tmp_path / "gone")
     assert "removed" in hermes.call("cards_cards_list", {})["error"]
+    assert set(hermes.tools) == {"toolmaker_make", "toolmaker_list"}
+
+
+def test_tools_removed_in_a_terminal_leave_the_list_of_an_open_chat(hermes, tmp_path):
+    (tmp_path / "apis" / "cards").rename(tmp_path / "gone")
+    assert hermes.call("toolmaker_list", {}) == {"apis": []}
     assert set(hermes.tools) == {"toolmaker_make", "toolmaker_list"}
 
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import importlib
 import importlib.util
 import io
 import ipaddress
@@ -33,6 +34,12 @@ _IMPORTS = {
     "__future__", "typing", "pydantic", "charter.auth", "charter.factories", "charter.packs",
     "charter.tool", "charter.types", "charter.types.model",
 }  # fmt: skip
+# These two can also turn a string into running code (`ForwardRef`, `TypeAdapter`), so by name.
+_NAMES = {
+    "__future__": {"annotations"},
+    "typing": {"Annotated", "Any", "Dict", "List", "Literal", "Optional", "Set", "Tuple", "Union"},
+    "pydantic": {"Field"},
+}
 _NODES = (
     ast.Module, ast.Expr, ast.Constant, ast.ImportFrom, ast.alias, ast.Assign, ast.AnnAssign,
     ast.ClassDef, ast.Name, ast.Load, ast.Store, ast.Subscript, ast.Tuple, ast.List, ast.Dict,
@@ -54,6 +61,14 @@ class Refused(Exception):
     """Why no tools were made, in words the agent can pass on."""
 
 
+def _may_import(module: str, name: str) -> bool:
+    """Of Charter's modules, only what Charter wrote: they import `typing` and more themselves."""
+    if module in _NAMES:
+        return name in _NAMES[module]
+    thing = getattr(importlib.import_module(module), name, None)
+    return str(getattr(thing, "__module__", "")).split(".")[0] == "charter"
+
+
 def only_declares(source: str, where: str, builder: str) -> None:
     """Refuse a file that does more than declare fields and tools."""
     tree = ast.parse(source)
@@ -70,6 +85,10 @@ def only_declares(source: str, where: str, builder: str) -> None:
             raise Refused(f"{where}:{line} holds {type(node).__name__}, which no tool needs")
         if isinstance(node, ast.ImportFrom) and not node.level and node.module not in _IMPORTS:
             raise Refused(f"{where}:{line} imports {node.module}")
+        if isinstance(node, ast.ImportFrom) and not node.level:
+            for alias in node.names:
+                if not _may_import(str(node.module), alias.name):
+                    raise Refused(f"{where}:{line} imports {alias.name} from {node.module}")
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name) or node.func.id not in {*imported, builder}:
                 raise Refused(f"{where}:{line} calls {ast.unparse(node.func)[:60]}")
@@ -312,7 +331,7 @@ def describe(name: str, folder: Path, document: dict[str, Any], url: str) -> dic
         "title": short(str(info.get("title") or document.get("title") or "")) or name,
         "source": url,
         "base_url": base,
-        "host": base.split("/")[2].lower(),
+        "host": base.split("/")[2].lower().removesuffix(":443"),
         "key": key_place(document),
         "made": time.strftime("%Y-%m-%d"),
         "tools": tools,
