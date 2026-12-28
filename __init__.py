@@ -18,18 +18,22 @@ from .worker import WRITES
 logger = logging.getLogger(__name__)
 
 TOOLSET = "toolmaker"
+# Hermes shortens its list of tools one toolset at a time, so a big API would hide toolmaker_make
+# if they shared one. A chat only sees toolsets that existed when it opened: toolmaker_list, there
+# from the start, keeps this one open for whatever is made later.
+MADE = "toolmaker-made"
 KEYS = "TOOLMAKER_KEYS"
 CLEARED_FOR = 900
 
 MAKE = {
     "name": "toolmaker_make",
     "description": (
-        "Make tools for an API you have none for. Every action the API offers becomes a tool you "
-        "can use right away, in this chat and in later ones. Use this when the user asks for "
-        "something no tool of yours can do and a service with an API can. It takes a link to the "
-        "API's description file (OpenAPI, Swagger or Google discovery; .json or .yaml), not its "
-        "website: if you only know the service, find that file first, with the skill "
-        "`toolmaker:find-an-api`. The user approves before anything is made."
+        "When you have no tool for what the user asks, make one from a service's API. Do this before "
+        "suggesting that they do it another way. Every action the API offers becomes a tool you can "
+        "use right away, in this chat and in later ones. It takes a link to the API's description "
+        "file (OpenAPI, Swagger or Google discovery; .json or .yaml), not its website: find that "
+        "file first, with the skill `toolmaker:find-an-api`, which also says how to choose a "
+        "service. The user approves before anything is made."
     ),
     "parameters": {
         "type": "object",
@@ -74,7 +78,7 @@ class Toolmaker:
             full = tool_name(name, tool["name"])
             handle = self.ctx.register_tool(
                 name=full,
-                toolset=TOOLSET,
+                toolset=MADE,
                 schema={
                     "name": full,
                     "description": f"{api['title']}: {tool['description']}",
@@ -322,7 +326,7 @@ def register(ctx: Any) -> None:
         name=MAKE["name"], toolset=TOOLSET, schema=MAKE, handler=maker.make, emoji="🛠️"
     )
     ctx.register_tool(
-        name=LIST["name"], toolset=TOOLSET, schema=LIST, handler=maker.listed, emoji="🧰"
+        name=LIST["name"], toolset=MADE, schema=LIST, handler=maker.listed, emoji="🧰"
     )
     ctx.register_hook("pre_tool_call", maker.before)
     ctx.register_cli_command(

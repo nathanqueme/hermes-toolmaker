@@ -20,9 +20,16 @@ def test_made_tools_are_back_in_a_new_session(hermes):
         "toolmaker_make", "toolmaker_list", "cards_cards_list", "cards_card_create",
     }  # fmt: skip
     tool = hermes.tools["cards_card_create"]
-    assert tool.toolset == "toolmaker"
+    assert tool.toolset == "toolmaker-made"
     assert tool.schema["description"] == "Cards: Send a card."
     assert tool.schema["parameters"]["required"] == ["to"]
+
+
+def test_a_big_api_cannot_hide_toolmaker_make_and_new_tools_work_in_an_open_chat(hermes):
+    groups = {name: tool.toolset for name, tool in hermes.tools.items()}
+    alone = groups.pop("toolmaker_make")
+    assert alone not in groups.values()
+    assert set(groups.values()) == {groups["toolmaker_list"]}
 
 
 def test_a_read_is_sent_without_asking(hermes):
