@@ -1,9 +1,12 @@
 # Hermes Toolmaker
 
-Your agent makes its own tools.
+Your agent makes its own tools, and you own the code.
 
-Ask for something Hermes has no tool for. It finds the service's API description, makes a tool for
-every action in it, and uses them in the same chat. They're still there tomorrow.
+They're converted straight from an API's OpenAPI spec, in seconds. No LLM writes them, so the same spec
+always gives the same tools. Powered by [Charter](https://github.com/nathanqueme/charter), an open-source library.
+
+Ask for something Hermes has no tool for. It finds the API's spec, makes a tool for every action in it,
+and uses them in the same chat. They're plain Python files on your machine, so they're still there tomorrow.
 
 ```bash
 hermes plugins install nathanqueme/hermes-toolmaker --enable
@@ -22,6 +25,16 @@ Then try:
 | [Discord](https://github.com/discord/discord-api-spec) | 250 |
 
 It reads OpenAPI, Swagger and Google discovery files. Most take a few seconds.
+
+## Why not ask Hermes to write one?
+
+You can, and when an API has no machine-readable spec, that's the way to do it
+([see here](https://docs.r28.ai/charter/start/coding-agents#the-skill)).
+When it has one, there's nothing left to write: converting it takes seconds and gives you every action, with
+the API's real field names and limits.
+
+A wrong call is refused before it's sent, and your agent is told which field to fix. To add a rule of your
+own, like a maximum amount, edit the file: it's checked on every call too.
 
 ## You stay in charge
 
@@ -61,11 +74,5 @@ It reads OpenAPI, Swagger and Google discovery files. Most take a few seconds.
   [Gmail Replies](https://github.com/nathanqueme/hermes-gmail-replies).
 - APIs where every customer has their own address, like a Shopify store.
 - Uploading files.
-
-## How it works
-
-The tools are written by [Charter](https://github.com/nathanqueme/charter), an open-source library that
-turns an API's description into typed tools. No AI writes them, so the same description always gives the
-same tools.
 
 Needs Hermes 1.1.0 or newer. Apache-2.0.
