@@ -2,7 +2,7 @@ name: toolmaker
 version: 0.1.1
 manifest_version: 2
 api_version: 1
-description: "Your agent makes its own tools. Give it a link to an API's description (OpenAPI, Swagger or Google) and every action becomes a real Hermes tool, usable in the same chat and kept for the next ones."
+description: "Hermes plugin that turns an API's OpenAPI spec into tools in seconds. No LLM writes them, and you own the code."
 author: Nathan Queme
 license: Apache-2.0
 homepage: https://github.com/nathanqueme/hermes-toolmaker
