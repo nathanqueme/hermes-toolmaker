@@ -3,23 +3,19 @@
   <img src="assets/banner.png" alt="Hermes Toolmaker: your agent makes its own tools" width="100%">
 </picture>
 
-# Hermes Toolmaker
-
-Your agent makes its own tools, and you own the code.
-
-They're converted straight from an API's OpenAPI spec, in seconds. No LLM writes them, so the same spec
-always gives the same tools. Powered by [Charter](https://github.com/nathanqueme/charter), an open-source library.
-
-Ask for something Hermes has no tool for. It finds the API's spec, makes a tool for every action in it,
-and uses them in the same chat. They're plain Python files on your machine, so they're still there tomorrow.
+Turns an API's OpenAPI spec into Hermes tools, in seconds. No LLM writes them, so the same spec always
+gives the same tools. Powered by [Charter](https://github.com/nathanqueme/charter), an open-source library.
 
 ```bash
 hermes plugins install nathanqueme/hermes-toolmaker --enable
 ```
 
-Then try:
+Then say what you want, and which service to use:
 
 > *send a new year postcard. make a tool for that using lob*
+
+Hermes finds the spec, asks you first, and makes a tool for every action in the API. They work in the same
+chat, and they stay on your machine as plain Python files. You own the code.
 
 | API | Tools |
 |---|---|
