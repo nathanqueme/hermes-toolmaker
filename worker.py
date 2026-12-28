@@ -18,6 +18,7 @@ import re
 import socket
 import sys
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -158,34 +159,62 @@ def fetch_parts(document: dict[str, Any], url: str) -> None:
             wave = {p for part, text in pool.map(fetch, wave) for p in parts(text, part)} - seen
 
 
+_VERBS = {"get", "post", "put", "patch", "delete"}
+_KEY_HEADER = re.compile(r"(?i)(x-|xi-)?(api|access|auth)[-_]?(key|token)|authorization")
+
+
 def key_place(document: dict[str, Any]) -> dict[str, str]:
-    """Where this API wants its key: the first kind it declares that a saved key can fill."""
-    schemes = (document.get("components") or {}).get("securitySchemes") or {}
-    schemes = schemes or document.get("securityDefinitions") or {}
-    places: dict[str, dict[str, str]] = {}
-    for scheme in schemes.values():
-        if not isinstance(scheme, dict):
-            continue
-        kind, how = scheme.get("type"), str(scheme.get("scheme", "")).lower()
-        if kind == "apiKey" and scheme.get("in") in ("header", "query"):
-            name = str(scheme.get("name"))
-            if re.fullmatch(r"[A-Za-z0-9_.\[\]-]+", name):
-                places.setdefault(scheme["in"], {"in": scheme["in"], "name": name})
-        elif kind == "basic" or (kind == "http" and how == "basic"):
-            places.setdefault("basic", {"in": "basic"})
-        elif kind in ("http", "oauth2", "openIdConnect"):
-            places.setdefault("bearer", {"in": "bearer"})
+    """Where this API wants its key: the way that opens the most of its actions with one key."""
     if document.get("kind") == "discovery#restDescription":
         return {"in": "bearer"}
-    for kind in ("header", "basic", "bearer", "query"):
-        if kind in places:
-            return places[kind]
+    schemes = (document.get("components") or {}).get("securitySchemes") or {}
+    schemes = schemes or document.get("securityDefinitions") or {}
+    places = {name: place for name, each in schemes.items() if (place := _place(each))}
+    opens: Counter[str] = Counter()
+    headers: Counter[str] = Counter()
+    for path in (document.get("paths") or {}).values():
+        for verb, action in path.items() if isinstance(path, dict) else ():
+            if verb not in _VERBS or not isinstance(action, dict):
+                continue
+            ways = action.get("security", document.get("security")) or []
+            opens.update({next(iter(way)) for way in ways if len(way) == 1} & places.keys())
+            for field in action.get("parameters") or []:
+                name = str(field.get("name")) if field.get("in") == "header" else ""
+                if _KEY_HEADER.fullmatch(name):
+                    headers[name] += 1
+    order = ["bearer", "header", "basic", "query"]
+
+    def rank(name: str) -> tuple[float, bool, int]:
+        # A sign-in opens as much, but what a person can paste is the other kind of key.
+        signs_in = schemes[name].get("type") in ("oauth2", "openIdConnect")
+        return -opens[name] / (2 if signs_in else 1), signs_in, order.index(places[name]["in"])
+
+    best = sorted(places, key=rank)
+    if best and (opens or not headers):
+        return places[best[0]]
+    if headers:  # a plain field of every action, which is how FastAPI writes it
+        return {"in": "header", "name": headers.most_common(1)[0][0], "field": "yes"}
     return {"in": "none"}
+
+
+def _place(scheme: Any) -> dict[str, str] | None:
+    if not isinstance(scheme, dict):
+        return None
+    kind, how = scheme.get("type"), str(scheme.get("scheme", "")).lower()
+    name = str(scheme.get("name"))
+    if kind == "apiKey" and scheme.get("in") in ("header", "query"):
+        return {"in": scheme["in"], "name": name} if re.fullmatch(r"[\w.\[\]-]+", name) else None
+    if kind == "basic" or (kind == "http" and how == "basic"):
+        return {"in": "basic"}
+    return {"in": "bearer"} if kind in ("http", "oauth2", "openIdConnect") else None
 
 
 def settle_address(document: dict[str, Any], url: str) -> None:
     """Make the API's own address whole: `/api/v3` counts from where the description is served, and
     `https://{region}.example.com` comes with a default to use."""
+    # What the standard says a description without an address means.
+    if "openapi" in document and '"servers"' not in json.dumps(document, default=str):
+        document["servers"] = [{"url": "/"}]
     servers = document.get("servers")
     if not isinstance(servers, list) or not servers or not isinstance(servers[0], dict):
         return
@@ -205,9 +234,13 @@ def write(document: dict[str, Any], url: str, name: str, folder: Path) -> str:
     saved.write_text(json.dumps(document, default=str), encoding="utf-8")
     said = io.StringIO()
     out = folder / name
+    options = ["--base", url, "--pack", name, "--out", str(out), "--no-format"]
+    key = key_place(document)
+    if "field" in key:  # else every tool would ask the model for the key
+        options += ["--token-header", key["name"]]
     with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
         code = draft(
-            [str(saved), "--base", url, "--pack", name, "--out", str(out), "--no-format"],
+            [str(saved), *options],
             repo=False,
             prog="charter draft",
         )

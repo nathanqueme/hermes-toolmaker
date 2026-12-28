@@ -103,9 +103,8 @@ class Toolmaker:
         return handle
 
     def call(self, full: str, args: dict[str, Any]) -> Any:
-        from hermes_sdk import HttpError
-
         from charter.types.errors import APIError, CharterError, CredentialError
+        from hermes_sdk import HttpError
 
         if full in self.made and not self.shelf.has(self.made[full][0]):
             self.withdraw(self.made[full][0])  # removed in a terminal while this chat was open
@@ -145,7 +144,7 @@ class Toolmaker:
                 "next": "They are ready now. Look one up with tool_search or tool_describe, then "
                 "run it with tool_call. The user is asked before anything is sent or changed.",
             }
-            if api["key"]["in"] != "none" and api["host"] not in self.keys():
+            if api["host"] not in self.keys():
                 result["key"] = self._no_key(api)
             return result
 
@@ -161,11 +160,7 @@ class Toolmaker:
                         "api": api["title"],
                         "tools": sum(made[0] == name for made in self.made.values()),
                         "calls_go_to": api["host"],
-                        "key": "saved"
-                        if api["host"] in saved
-                        else "not needed"
-                        if api["key"]["in"] == "none"
-                        else "none saved",
+                        "key": "saved" if api["host"] in saved else "none saved",
                         "made": api["made"],
                     }
                     for name, api in self.apis.items()

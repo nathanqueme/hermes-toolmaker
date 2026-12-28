@@ -282,3 +282,53 @@ def test_an_api_with_no_clear_address_makes_nothing(tmp_path, server):
     api["servers"][0]["url"] = server
     with pytest.raises(worker.Refused, match="where the API is"):
         make(api, tmp_path)
+
+
+def test_a_description_with_no_address_means_the_host_that_serves_it():
+    document = {"openapi": "3.1.0", "paths": {}}
+    worker.settle_address(document, "https://api.x.example/openapi.json")
+    assert document["servers"][0]["url"] == "https://api.x.example/"
+
+
+BEARER = {"type": "http", "scheme": "bearer"}
+BASIC = {"type": "http", "scheme": "basic"}
+
+
+@pytest.mark.parametrize(
+    ("schemes", "ways", "place"),
+    [
+        (
+            {"login": BASIC, "token": BEARER},
+            [[{"token": []}], [{"token": []}], [{"login": []}]],
+            "bearer",
+        ),
+        ({"login": BASIC, "token": BEARER}, [[{"login": []}]], "basic"),
+        (  # Cloudflare: one token, or an address and a key together
+            {"email": {"type": "apiKey", "in": "header", "name": "X-Auth-Email"}, "token": BEARER},
+            [[{"token": []}, {"email": [], "key": []}]],
+            "bearer",
+        ),
+        (  # Figma: a sign-in, or a key of your own
+            {"in": {"type": "oauth2"}, "own": {"type": "apiKey", "in": "header", "name": "X-Key"}},
+            [[{"in": []}, {"own": []}], [{"in": []}]],
+            "header",
+        ),
+        ({"login": BASIC}, [[]], "basic"),
+        ({}, [[]], "none"),
+    ],
+)
+def test_the_key_place_is_the_one_most_actions_use(schemes, ways, place):
+    paths = {f"/{i}": {"get": {"security": way}} for i, way in enumerate(ways)}
+    document = {"openapi": "3.0.0", "components": {"securitySchemes": schemes}, "paths": paths}
+    assert worker.key_place(document)["in"] == place
+
+
+def test_a_key_written_as_a_field_is_never_asked_of_the_model(tmp_path):
+    api = copy.deepcopy(CARDS)
+    del api["components"]
+    field = {"name": "xi-api-key", "in": "header", "schema": {"type": "string"}}
+    for action in api["paths"]["/cards"].values():
+        action["parameters"] = [field]
+    shelf = make(api, tmp_path)
+    assert (shelf["key"]["in"], shelf["key"]["name"]) == ("header", "xi-api-key")
+    assert "xi" not in json.dumps([tool["parameters"] for tool in shelf["tools"]])
