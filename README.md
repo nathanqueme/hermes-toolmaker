@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
+  <img src="assets/banner.png" alt="Hermes Toolmaker: your agent makes its own tools" width="100%">
+</picture>
+
 # Hermes Toolmaker
 
 Your agent makes its own tools, and you own the code.
@@ -14,8 +19,7 @@ hermes plugins install nathanqueme/hermes-toolmaker --enable
 
 Then try:
 
-> *Make tools from https://raw.githubusercontent.com/lob/lob-openapi/main/dist/lob-api-bundled.yml
-> and print a postcard for Ana that says happy new year.*
+> *send a new year postcard. make a tool for that using lob*
 
 | API | Tools |
 |---|---|
