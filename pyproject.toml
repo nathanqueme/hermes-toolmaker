@@ -1,6 +1,6 @@
 [project]
 name = "hermes-toolmaker"
-version = "0.1.1"
+version = "0.1.2"
 description = "Hermes plugin: your agent makes its own tools from an API's description."
 requires-python = ">=3.11"
 license = "Apache-2.0"

@@ -25,10 +25,8 @@ class HttpError(Exception):
 
 
 sys.modules.setdefault("hermes_sdk", types.SimpleNamespace(HttpError=HttpError))
-sys.modules.setdefault("hermes_cli", types.ModuleType("hermes_cli"))
-sys.modules.setdefault(
-    "hermes_cli.config", types.SimpleNamespace(get_env_value_prefer_dotenv=SAVED.get)
-)
+sys.modules.setdefault("agent", types.ModuleType("agent"))
+sys.modules.setdefault("agent.secret_scope", types.SimpleNamespace(get_secret=SAVED.get))
 
 
 class Handle:

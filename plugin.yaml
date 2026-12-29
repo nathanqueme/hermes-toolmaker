@@ -1,5 +1,5 @@
 name: toolmaker
-version: 0.1.1
+version: 0.1.2
 manifest_version: 2
 api_version: 1
 description: "Hermes plugin that turns an API's OpenAPI spec into tools in seconds. No LLM writes them, and you own the code."

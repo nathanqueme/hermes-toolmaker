@@ -229,10 +229,10 @@ class Toolmaker:
 
     def keys(self) -> dict[str, str]:
         """Each saved key by the host it may go to. A description cannot claim another API's key."""
-        from hermes_cli.config import get_env_value_prefer_dotenv
+        from agent.secret_scope import get_secret
 
-        try:  # the saved file, so an open chat sees a key added a moment ago in a terminal
-            saved = json.loads(get_env_value_prefer_dotenv(KEYS) or "{}")
+        try:  # Hermes loads saved keys again for each message, so an open chat sees a new one
+            saved = json.loads(get_secret(KEYS) or "{}")
         except ValueError:
             return {}
         return saved if isinstance(saved, dict) else {}
@@ -256,7 +256,8 @@ class Toolmaker:
     def _no_key(self, api: dict[str, Any]) -> str:
         return (
             f"No key is saved for {api['title']}. If it needs one, ask the user to run "
-            f"`hermes toolmaker key {api['name']}` in a terminal. Never ask for the key in the chat."
+            f"`hermes toolmaker key {api['name']}` in a terminal, then to message you: the key works "
+            "from their next message on. Never ask for the key in the chat."
         )
 
     # `hermes toolmaker ...`
@@ -298,7 +299,7 @@ class Toolmaker:
                 print("Nothing saved.")
                 raise SystemExit(1)
             self.save_key(api["host"], key)
-            print(f"Saved. {api['title']}'s tools can use it now.")
+            print(f"Saved. {api['title']}'s tools can use it from your next message.")
 
 
 def _ticket(tool: str, args: dict[str, Any]) -> str:
