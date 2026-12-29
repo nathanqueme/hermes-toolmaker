@@ -17,6 +17,14 @@ Then say what you want, and which service to use:
 Hermes finds the spec, asks you first, and makes a tool for every action in the API. They work in the same
 chat, and they stay on your machine as plain Python files. You own the code.
 
+![Hermes finds Lob's spec, asks first, gets 104 tools in 1.2 seconds, then calls lob_postcard_create](assets/demo.gif)
+
+*Sped up, on a test key: the postcard is an animation, nothing was mailed.*
+
+To try it without a key, ask for something Lichess shows to everyone:
+
+> *make tools for lichess and show me today's puzzle*
+
 | API | Tools |
 |---|---|
 | [Lob](https://github.com/lob/lob-openapi), real postcards and letters | 104 |
@@ -25,6 +33,8 @@ chat, and they stay on your machine as plain Python files. You own the code.
 | [Discord](https://github.com/discord/discord-api-spec) | 250 |
 
 It reads OpenAPI, Swagger and Google discovery files. Most take a few seconds.
+
+Your agent isn't handed all 250 at once: Hermes finds the one it needs with its own tool search.
 
 ## Why not ask Hermes to write one?
 
@@ -38,8 +48,8 @@ own, like a maximum amount, edit the file: it's checked on every call too.
 
 ## You stay in charge
 
-- **Nothing is sent or changed without you.** Reading is free. Any call that creates, sends, edits or
-  deletes shows you what it's about to do, and waits:
+- **Nothing is sent or changed without you.** Any call that creates, sends, edits or deletes shows you
+  what it's about to do, and waits:
 
   ```text
   Lob: postcard create
@@ -49,8 +59,11 @@ own, like a maximum amount, edit the file: it's checked on every call too.
   front: Happy New Year
   ```
 
-- **Keys stay out of the chat.** Save one in a terminal. It's kept in Hermes's own `.env`, the model
-  never sees it, and it only ever goes to the API you saved it for:
+  It stops asking if you choose Always for that action, or turn Hermes's approvals off. Reading never asks,
+  even on an API that charges for it.
+
+- **Keys stay out of the chat.** Save one in a terminal, and it works from your next message. It's kept in
+  Hermes's own `.env`, the model never sees it, and it only ever goes to the API you saved it for:
 
   ```bash
   hermes toolmaker key lob
@@ -59,6 +72,12 @@ own, like a maximum amount, edit the file: it's checked on every call too.
 - **A description can't run code.** What is made from it is checked before use, and anything that is
   more than a plain list of fields is refused.
 - **No scheduled surprises.** In a cron run, where nobody can approve, writes are blocked.
+
+## What it does on your machine
+
+- It downloads the spec from the link you approve, then calls that API. No telemetry, and no server of mine.
+- What the API answers goes to the model you use, like any tool result.
+- A short Python process makes the tools, then stops. The files stay in your Hermes folder.
 
 ## Commands
 
@@ -74,5 +93,6 @@ own, like a maximum amount, edit the file: it's checked on every call too.
   [Gmail Replies](https://github.com/nathanqueme/hermes-gmail-replies).
 - APIs where every customer has their own address, like a Shopify store.
 - Uploading files.
+- GraphQL APIs.
 
 Needs Hermes 1.1.0 or newer. Apache-2.0.
