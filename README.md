@@ -3,8 +3,10 @@
   <img src="assets/banner.png" alt="Hermes Toolmaker: your agent makes its own tools" width="100%">
 </picture>
 
-Turns an API's OpenAPI spec into Hermes tools, in seconds. No LLM writes them, so the same spec always
-gives the same tools. Powered by [Charter](https://github.com/nathanqueme/charter), an open-source library.
+When Hermes has no tool for what you ask, it can make one from the API's own spec. The tools match it one to
+one, down to every field. No LLM writes them, so the same spec always gives the same tools.
+
+Powered by [Charter](https://github.com/nathanqueme/charter), an open-source library.
 
 ```bash
 hermes plugins install nathanqueme/hermes-toolmaker --enable

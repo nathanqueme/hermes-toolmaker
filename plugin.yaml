@@ -2,7 +2,7 @@ name: toolmaker
 version: 0.1.2
 manifest_version: 2
 api_version: 1
-description: "Hermes plugin that turns an API's OpenAPI spec into tools in seconds. No LLM writes them, and you own the code."
+description: "When Hermes has no tool for what you ask, it can make one from the API's own spec. The tools match it down to every field, and the code is yours."
 author: Nathan Queme
 license: Apache-2.0
 homepage: https://github.com/nathanqueme/hermes-toolmaker
